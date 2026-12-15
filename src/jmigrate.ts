@@ -6,38 +6,24 @@ import { parseMigrateScripts, readMigrateScripts } from './scripts.ts';
 import { noopLogger, type AlreadyMigratedScript, type Logger, type MigrateScript } from './types.ts';
 
 interface BaseMigrateOptions {
-  /**
-   * The target database: either a URL (e.g. `jdbc:sqlite:/path/to/file.db`, `sqlite:/path/to/file.db`,
-   * or `/path/to/file.db`) or an opened `DatabaseSync` from `node:sqlite`.
-   * JMigrate closes the database it opens from a URL. It doesn't close a database you pass in.
-   */
+  /** JMigrate closes a database it opens from a URL, but not a `DatabaseSync` you pass in. */
   database: string | SqliteDatabase;
 
-  /**
-   * Whether to allow executing down scripts when a migration script has changed or was removed.
-   * Recommendation: false for production and true for development.
-   */
   allowExecutingDownScripts: boolean;
 
-  /** Where to write logs. `console` works. Defaults to logging nothing. */
   logger?: Logger;
 
-  /** How long to wait for the lock held by another process. Defaults to 10 seconds. */
   lockTimeoutInSeconds?: number;
 }
 
 export type MigrateOptions = BaseMigrateOptions &
   (
     | {
-        /** The directory that contains the migration scripts: `1.sql`, `2.sql`, and so on. */
         scriptDir: string;
         scripts?: never;
       }
     | {
-        /**
-         * The contents of the migration scripts. The first element is `1.sql`, the second is `2.sql`, and so on.
-         * Useful when the scripts are bundled into your app instead of being files on disk.
-         */
+        /** The first element is `1.sql`, the second is `2.sql`, and so on. */
         scripts: readonly string[];
         scriptDir?: never;
       }
@@ -51,7 +37,6 @@ export class JMigrate implements AsyncDisposable {
   private readonly loadScripts: () => MigrateScript[];
   private readonly logger: Logger;
 
-  /** Migrates the database to the final state described by the migration scripts. */
   static async migrate(options: MigrateOptions): Promise<void> {
     const jmigrate = new JMigrate(options);
     try {
@@ -126,7 +111,6 @@ export class JMigrate implements AsyncDisposable {
     });
   }
 
-  /** Executes the script and records it in a single transaction. A failed script is rolled back entirely. */
   private async executeScript(description: string, script: string, recordScript: () => Promise<void>): Promise<void> {
     try {
       await this.databaseConnection.inTransaction(async () => {
@@ -182,7 +166,6 @@ export class JMigrate implements AsyncDisposable {
   }
 }
 
-/** Migrates the database to the final state described by the migration scripts. */
 export function migrate(options: MigrateOptions): Promise<void> {
   return JMigrate.migrate(options);
 }

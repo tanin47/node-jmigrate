@@ -30,7 +30,6 @@ function assertSameScripts(scripts: MigrateScript[], alreadyMigratedScripts: Alr
   });
 }
 
-/** Creates a JMigrate that is closed when the test ends. */
 function open(t: TestContext, options: MigrateOptions): JMigrate {
   const jmigrate = new JMigrate(options);
   t.after(() => jmigrate.close());
@@ -78,10 +77,9 @@ describe('SQLite', () => {
     );
     assert.equal((await jmigrate.alreadyMigratedScriptService.getAll())[1]!.up, 'something else');
 
-    // The previous scripts are reverted, and the new scripts are applied.
     await jmigrate.migrate();
     assertSameScripts(scripts, await jmigrate.alreadyMigratedScriptService.getAll());
-    assert.deepEqual(await jmigrate.databaseConnection.query('SELECT * FROM jmigrate_lock'), []); // no lock
+    assert.deepEqual(await jmigrate.databaseConnection.query('SELECT * FROM jmigrate_lock'), []);
 
     // Simulate changing 2.sql but disallowing rollback
     await jmigrate.databaseConnection.execute(
@@ -95,7 +93,6 @@ describe('SQLite', () => {
         return true;
       },
     );
-    // The lock is released even when the migration fails.
     assert.deepEqual(await jmigrate.databaseConnection.query('SELECT * FROM jmigrate_lock'), []);
   });
 
@@ -141,7 +138,6 @@ describe('SQLite', () => {
       // Both inserts in 2.sql are executed, and the trigger copies them.
       assert.equal(db.prepare('SELECT COUNT(*) AS c FROM jmigrate_multi_second').get()?.c, 2);
 
-      // All the statements in the down scripts are executed as well.
       await jmigrate.databaseConnection.execute(
         "UPDATE jmigrate_already_migrated_script SET up_script = 'something else' WHERE id = 1",
       );

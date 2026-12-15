@@ -5,7 +5,6 @@ import type { MigrateScript } from './types.ts';
 const UP_MARKER = /^#\s*---\s*!Ups$/;
 const DOWN_MARKER = /^#\s*---\s*!Downs$/;
 
-/** Splits the content of a migration script into its up and down sections. */
 export function extractUpAndDownScripts(content: string): { up: string; down: string } {
   let up = '';
   let down = '';
@@ -27,12 +26,10 @@ export function extractUpAndDownScripts(content: string): { up: string; down: st
   return { up: up.trim(), down: down.trim() };
 }
 
-/** Parses migration scripts from their contents. The first element is 1.sql, the second is 2.sql, and so on. */
 export function parseMigrateScripts(contents: readonly string[]): MigrateScript[] {
   return contents.map((content, index) => ({ id: index + 1, ...extractUpAndDownScripts(content) }));
 }
 
-/** Reads `1.sql`, `2.sql`, and so on from the directory until the next number is missing. */
 export function readMigrateScripts(scriptDir: string): MigrateScript[] {
   const contents: string[] = [];
   for (let id = 1; ; id++) {
